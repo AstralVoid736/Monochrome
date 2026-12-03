@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.1-alpha.1 (build 8)
+
+- Retry ending scheduled Evening Mode if a display effect is temporarily unavailable after wake. Stop after three retries and leave independent macOS settings untouched.
+
 ## 0.4.0-alpha.1 (build 7)
 
 - Add an independent **Warm Display** toggle for Night Shift and an **Evening Mode** that starts both effects.

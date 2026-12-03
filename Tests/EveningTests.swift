@@ -35,6 +35,8 @@ import Foundation
         var writes = [String]()
         var denyGray = false
         var denyWarmOff = false
+        var denyWarmRead = false
+        var warmReads = 0
         func setWarm(_ on: Bool, config mode: Int32 = 0, strength: Float = 0.5) {
             warm = NightShiftState(enabled: on, mode: mode, schedule: [0,0,0,0], strength: strength, canActivate: true)
         }
@@ -44,7 +46,11 @@ import Foundation
             }, writeGray: { on, before in
                 guard gray == before, !denyGray else { throw NightShiftError.rejected }
                 gray = on; writes.append("gray:\(on)")
-            }, warmth: { warm }, writeWarmth: { on, before in
+            }, warmth: {
+                warmReads += 1
+                guard !denyWarmRead else { throw NightShiftError.unavailable }
+                return warm
+            }, writeWarmth: { on, before in
                 guard warm == before, on || !denyWarmOff else { throw NightShiftError.rejected }
                 setWarm(on, config: before.mode, strength: before.strength); writes.append("warm:\(on)")
             })
@@ -99,5 +105,58 @@ import Foundation
         try c.toggleEvening()
         require(!warm.enabled && !c.isEvening, "cleanup retry succeeds")
         print("PASS: defaults, independent controls, ownership, manual override, next window, refused system schedule, rollback and retry")
+
+        c.configure(settings)
+        _ = c.update(at: time(25, 22), calendar: cal)
+        require(gray && warm.enabled, "both scheduled effects active before sleep")
+        denyWarmRead = true
+        let wake = time(26, 8)
+        let retry = c.update(at: wake, calendar: cal)
+        require(!gray && warm.enabled && c.problem == .changeFailed, "wake releases gray but must retain ownership while Night Shift is temporarily unreadable")
+        guard let retry, retry > wake, retry <= wake.addingTimeInterval(30) else {
+            print("FAIL: wake cleanup failure must schedule a short retry, not wait until evening")
+            exit(1)
+        }
+        denyWarmRead = false
+        let afterWakeWrites = writes.count
+        let earlyUpdate = c.update(at: wake, calendar: cal)
+        require(earlyUpdate == retry && writes.count == afterWakeWrites, "duplicate wake/clock event can't bring retry forward")
+        let nextEvening = c.update(at: retry, calendar: cal)
+        require(!gray && !warm.enabled && !c.isEvening && c.problem == nil, "retry removes the remaining owned warmth")
+        require(Array(writes.dropFirst(afterWakeWrites)) == ["warm:false"] && nextEvening == time(26, 22), "retry does not rewrite gray or reactivate any effect")
+        print("PASS: transient wake cleanup retries only the remaining effect")
+
+        _ = c.update(at: time(26, 22), calendar: cal)
+        denyWarmRead = true
+        let nextWake = time(27, 8)
+        let beforeFailure = warmReads
+        let first = c.update(at: nextWake, calendar: cal)
+        require(first == nextWake.addingTimeInterval(5), "initial cleanup schedules the first attempt in five seconds")
+        let second = c.update(at: nextWake.addingTimeInterval(5), calendar: cal)
+        require(second == nextWake.addingTimeInterval(10), "second attempt is spaced out")
+        let third = c.update(at: nextWake.addingTimeInterval(10), calendar: cal)
+        require(third == nextWake.addingTimeInterval(15), "third attempt is spaced out")
+        let backToSchedule = c.update(at: nextWake.addingTimeInterval(15), calendar: cal)
+        require(backToSchedule == time(27, 22), "permanent failure stops after three retries")
+        _ = c.update(at: nextWake.addingTimeInterval(20), calendar: cal)
+        require(warmReads - beforeFailure == 4 && c.problem == .changeFailed && warm.enabled, "exhaustion preserves the failure and doesn't keep reading or switch warmth blindly")
+        denyWarmRead = false
+        try c.toggleEvening()
+        require(!warm.enabled && !c.isEvening, "exhausted cleanup can still be resolved by a user action")
+        print("PASS: cleanup retry budget is bounded; manual recovery still works")
+
+        _ = c.update(at: time(27, 22), calendar: cal)
+        denyWarmRead = true
+        let finalWake = time(28, 8)
+        _ = c.update(at: finalWake, calendar: cal)
+        denyWarmRead = false
+        setWarm(true, config: 1, strength: 0.6)
+        let changedWarmth = warm
+        let afterUserChange = writes.count
+        _ = c.update(at: finalWake.addingTimeInterval(5), calendar: cal)
+        require(warm == changedWarmth && !gray && writes.count == afterUserChange && !c.isEvening, "a concurrent macOS setting change cancels ownership before the retry writes")
+        _ = c.update(at: time(28, 22), calendar: cal)
+        require(warm == changedWarmth && !gray && writes.count == afterUserChange && c.problem == .systemSchedule, "macOS retains its own schedule on the next evening too")
+        print("PASS: cleanup retry preserves independently changed Night Shift settings")
     }
 }

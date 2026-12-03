@@ -45,6 +45,8 @@ struct EveningHours: Equatable {
 @MainActor final class EveningController {
     enum Problem: Error { case unavailable, changeFailed, systemSchedule }
     private static let key = "evening-hours-v1"
+    private static let cleanupRetryInterval: TimeInterval = 5
+    private static let cleanupRetryCount = 3
     private let defaults: UserDefaults
     private let grayscale: () throws -> Bool
     private let writeGray: (Bool, Bool) throws -> Void
@@ -54,6 +56,7 @@ struct EveningHours: Equatable {
     private var ownedWarm: NightShiftState?
     private var session = false
     private var boundary: Date?
+    private var cleanupRetry: (date: Date, attemptsLeft: Int)?
     private(set) var problem: Problem?
     private(set) var hours: EveningHours?
     var isEvening: Bool { session || ownedGray || ownedWarm != nil }
@@ -76,6 +79,7 @@ struct EveningHours: Equatable {
 
     func configure(_ hours: EveningHours?) {
         if self.hours == hours { return }
+        cleanupRetry = nil
         finish()
         self.hours = hours
         boundary = nil
@@ -87,10 +91,23 @@ struct EveningHours: Equatable {
         guard let slot = hours?.boundaries(at: now, calendar: calendar) else { return nil }
         if boundary != slot.since {
             boundary = slot.since
+            cleanupRetry = nil
             finish()
-            if !isEvening, slot.active { performStart(automatic: true) }
+            if isEvening {
+                scheduleCleanupRetry(after: now, attemptsLeft: Self.cleanupRetryCount)
+            } else if slot.active {
+                performStart(automatic: true)
+            }
+        } else if let retry = cleanupRetry, retry.date <= now {
+            finish()
+            scheduleCleanupRetry(after: now, attemptsLeft: retry.attemptsLeft - 1)
         }
-        return slot.next
+        return min(cleanupRetry?.date ?? slot.next, slot.next)
+    }
+
+    private func scheduleCleanupRetry(after now: Date, attemptsLeft: Int) {
+        guard isEvening, attemptsLeft > 0 else { cleanupRetry = nil; return }
+        cleanupRetry = (now.addingTimeInterval(Self.cleanupRetryInterval), attemptsLeft)
     }
 
     func warmth() throws -> NightShiftState { try readWarmth() }
@@ -109,7 +126,10 @@ struct EveningHours: Equatable {
         if let problem { throw problem }
     }
 
-    func shutdown() { finish() }
+    func shutdown() {
+        cleanupRetry = nil
+        finish()
+    }
 
     private func performStart(automatic: Bool) {
         do {
@@ -149,5 +169,6 @@ struct EveningHours: Equatable {
                 ownedWarm = nil
             } catch { problem = .changeFailed }
         }
+        if !isEvening { cleanupRetry = nil }
     }
 }

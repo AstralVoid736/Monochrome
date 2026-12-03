@@ -4,7 +4,7 @@
 
 A small native macOS menu bar utility that switches the entire display between color and grayscale. No main window. No Dock icon. No Electron.
 
-[Русский](README.ru.md) · [Download alpha](https://github.com/AstralVoid736/Monochrome/releases/tag/v0.4.0-alpha.1) · [Report a bug](https://github.com/AstralVoid736/Monochrome/issues/new/choose)
+[Русский](README.ru.md) · [Download alpha](https://github.com/AstralVoid736/Monochrome/releases/tag/v0.4.1-alpha.1) · [Report a bug](https://github.com/AstralVoid736/Monochrome/issues/new/choose)
 
 ![Animated illustration: click the menu bar circle to switch to grayscale, then click it again to restore color](docs/assets/demo.gif)
 
@@ -12,7 +12,7 @@ A small native macOS menu bar utility that switches the entire display between c
 
 ## Download and use
 
-1. Download **`Monochrome-0.4.0-build7-universal.zip`** from the [release page](https://github.com/AstralVoid736/Monochrome/releases/tag/v0.4.0-alpha.1), not GitHub's “Source code” archive.
+1. Download **`Monochrome-0.4.1-build8-universal.zip`** from the [release page](https://github.com/AstralVoid736/Monochrome/releases/tag/v0.4.1-alpha.1), not GitHub's “Source code” archive.
 2. Quit any older copy first. Unzip the download and open `Monochrome.app`.
 3. Press **Control + Command + 1** or click the circle in the menu bar to switch modes. Right-click the circle for the menu and Quit.
 

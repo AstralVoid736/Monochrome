@@ -4,7 +4,7 @@
 
 Небольшая нативная утилита macOS: переключает весь экран между цветным режимом и оттенками серого. Работает через значок в строке меню — без основного окна и значка в Dock.
 
-[English](README.md) · [Скачать alpha](https://github.com/AstralVoid736/Monochrome/releases/tag/v0.4.0-alpha.1) · [Сообщить об ошибке](https://github.com/AstralVoid736/Monochrome/issues/new/choose)
+[English](README.md) · [Скачать alpha](https://github.com/AstralVoid736/Monochrome/releases/tag/v0.4.1-alpha.1) · [Сообщить об ошибке](https://github.com/AstralVoid736/Monochrome/issues/new/choose)
 
 ![Анимация: клик по кружку в строке меню включает оттенки серого, повторный клик возвращает цвета](docs/assets/demo.gif)
 
@@ -12,7 +12,7 @@
 
 ## Скачать и запустить
 
-1. На [странице релиза](https://github.com/AstralVoid736/Monochrome/releases/tag/v0.4.0-alpha.1) скачай **`Monochrome-0.4.0-build7-universal.zip`**, а не архив «Source code».
+1. На [странице релиза](https://github.com/AstralVoid736/Monochrome/releases/tag/v0.4.1-alpha.1) скачай **`Monochrome-0.4.1-build8-universal.zip`**, а не архив «Source code».
 2. Закрой старую копию, если она запущена. Распакуй архив и открой `Monochrome.app`.
 3. Нажми **Control + Command + 1** или кликни по кружку в строке меню, чтобы переключить режим. Правый клик по кружку открывает меню с выходом.
 
